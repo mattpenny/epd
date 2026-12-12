@@ -26,8 +26,6 @@ const SHELL_ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './assets/big-waster-walk.webp',
-  './assets/big-waster-wave.webp',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-maskable-512.png',
