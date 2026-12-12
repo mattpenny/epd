@@ -223,6 +223,41 @@ body.has-subtabs .sub-caret { display: block; }
 .about-body { font-size: calc(13.5px * var(--fs)); line-height: 1.65; color: var(--text-primary); }
 .about-body p { margin: 10px 0; }
 .about-body a { color: var(--tab-active); }
+.map-tools {
+  position: absolute; right: 12px; top: calc(var(--header-h) + 12px); z-index: 950;
+  display: flex; flex-direction: column; gap: 8px;
+}
+.map-tool {
+  width: 44px; height: 44px; border-radius: 10px; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--popup-bg); color: var(--text-primary);
+  border: 1px solid var(--border-color); box-shadow: var(--shadow);
+}
+.map-tool:hover { color: var(--tab-active); border-color: var(--tab-active); }
+.map-tool:focus-visible { outline: 2px solid var(--tab-active); outline-offset: 2px; }
+.map-tool.locating { color: var(--tab-active); }
+.search-panel {
+  position: absolute; right: 64px; top: calc(var(--header-h) + 12px); z-index: 951;
+  width: min(320px, calc(100vw - 88px));
+  background: var(--popup-bg); color: var(--popup-text);
+  border: 1px solid var(--border-color); border-radius: 12px;
+  box-shadow: var(--shadow-strong); overflow: hidden;
+}
+.search-panel[hidden] { display: none; }
+.search-panel input {
+  width: 100%; border: 0; outline: 0; padding: 13px 14px;
+  font-size: calc(14px * var(--fs)); font-family: inherit;
+  background: transparent; color: inherit;
+}
+.search-results { max-height: 46vh; overflow-y: auto; }
+.search-result {
+  display: block; width: 100%; text-align: left; border: 0; cursor: pointer;
+  padding: 10px 14px; background: transparent; color: inherit;
+  font-size: calc(13px * var(--fs)); font-family: inherit;
+  border-top: 1px solid var(--border-color);
+}
+.search-result:hover, .search-result:focus-visible { background: var(--bg-secondary); }
+.search-empty { padding: 12px 14px; font-size: calc(13px * var(--fs)); color: var(--text-secondary); border-top: 1px solid var(--border-color); }
 
 /* ============================================================
    地圖
@@ -758,6 +793,17 @@ body.has-subtabs .sub-caret { display: block; }
 
 <nav class="bottom-nav" role="tablist" id="bottom-nav" aria-label="數據圖層"></nav>
 
+<div class="map-tools" role="group" aria-label="地圖工具">
+  <button class="map-tool" id="search-btn" type="button" aria-label="搜尋" title="搜尋"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></button>
+  <button class="map-tool" id="locate-btn" type="button" aria-label="我附近" title="我附近"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="7"/></svg></button>
+  <button class="map-tool" id="share-btn" type="button" aria-label="分享連結" title="分享連結"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg></button>
+</div>
+
+<div id="search-panel" class="search-panel" hidden>
+  <input id="search-input" type="search" autocomplete="off" placeholder="搜尋地區／設施名…" aria-label="搜尋地區／設施名">
+  <div id="search-results" class="search-results" role="listbox"></div>
+</div>
+
 <aside id="legend" class="legend" aria-live="polite" aria-label="圖例">
   <div class="legend-head" id="legend-head">
     <span id="legend-title">圖例</span>
@@ -965,6 +1011,12 @@ body.has-subtabs .sub-caret { display: block; }
         tabsLabel: '數據圖層',
         mapLabel: '香港環保數據地圖',
         legendLabel: '圖例',
+        locate: '我附近', search: '搜尋', share: '分享連結',
+        searchPh: '搜尋地區／設施名…',
+        linkCopied: '連結已複製，可貼上分享',
+        nearest: '最近：{name}（{dist}）',
+        locateFail: '未能取得定位，請檢查瀏覽器定位權限',
+        noResults: '此圖層找不到「{q}」',
         aboutBtn: '關於及資料來源',
         aboutTitle: '關於及資料來源',
         aboutBody: '<p>本網站將香港公開環境數據整合於同一互動地圖，包括空氣質素健康指數（AQHI）、泳灘／海事／河流水質、回收點、電動車充電站、低噪音路面、建築噪音許可證及生態生境資料。</p><p><strong>資料來源：</strong>環境保護署、<a href="https://data.gov.hk" target="_blank" rel="noopener">DATA.GOV.HK</a>、空間數據共享平台（CSDI）；底圖由地政總署提供。數據按各數據集的開放數據條款使用，並註明來源。</p><p><strong>更新頻率：</strong>空氣質素約每 10 分鐘、電動車充電站約每 15 分鐘自動更新；其他數據按官方發布節奏更新。各監測點的資料擷取時間顯示於其彈窗內。</p><p><strong>免責聲明：</strong>本網站為獨立開發的資訊工具，並非環境保護署官方網站。數據以官方發布為準，如有差異，請以環保署網站資料作實。</p>',
@@ -1160,6 +1212,12 @@ body.has-subtabs .sub-caret { display: block; }
         tabsLabel: 'Data layers',
         mapLabel: 'Hong Kong Environmental Data Map',
         legendLabel: 'Legend',
+        locate: 'Near me', search: 'Search', share: 'Share link',
+        searchPh: 'Search district / facility…',
+        linkCopied: 'Link copied — paste to share',
+        nearest: 'Nearest: {name} ({dist})',
+        locateFail: 'Could not get your location — check browser permission',
+        noResults: 'No match for "{q}" in this layer',
         aboutBtn: 'About and data sources',
         aboutTitle: 'About and data sources',
         aboutBody: '<p>This site brings Hong Kong public environmental data together on one interactive map: Air Quality Health Index (AQHI), beach / marine / river water quality, recycling points, EV chargers, low-noise road surfaces, construction noise permits and ecological habitat data.</p><p><strong>Data sources:</strong> Environmental Protection Department, <a href="https://data.gov.hk" target="_blank" rel="noopener">DATA.GOV.HK</a> and the Common Spatial Data Infrastructure (CSDI); base map by the Lands Department. Data is used under the respective open data terms with attribution.</p><p><strong>Update frequency:</strong> air quality refreshes about every 10 minutes and EV chargers about every 15 minutes; other datasets follow their official release cycles. Each station popup shows when its data was retrieved.</p><p><strong>Disclaimer:</strong> This is an independently developed information tool, not an official EPD website. Official published data prevails in case of any discrepancy.</p>',
@@ -3950,6 +4008,12 @@ body.has-subtabs .sub-caret { display: block; }
     const aboutTitle = $('#about-title'); if (aboutTitle) aboutTitle.textContent = t('ui.aboutTitle');
     const aboutBody = $('#about-body'); if (aboutBody) aboutBody.innerHTML = t('ui.aboutBody');
     const aboutClose = $('#about-close'); if (aboutClose) aboutClose.setAttribute('aria-label', t('ui.close'));
+    [['#search-btn', 'ui.search'], ['#locate-btn', 'ui.locate'], ['#share-btn', 'ui.share']].forEach(([sel, key]) => {
+      const el = $(sel);
+      if (el) { el.setAttribute('aria-label', t(key)); el.title = t(key); }
+    });
+    const searchInput = $('#search-input');
+    if (searchInput) { searchInput.placeholder = t('ui.searchPh'); searchInput.setAttribute('aria-label', t('ui.searchPh')); }
 
     // Tab 文字
     document.querySelectorAll('.tab').forEach((b) => {
@@ -4031,6 +4095,136 @@ body.has-subtabs .sub-caret { display: block; }
     });
   }
 
+
+  /* ======================================================================
+     14b. 地圖工具：搜尋／我附近定位／分享深連結
+     - 搜尋：只搜目前圖層已載入的標記（名稱／地址／地區欄位），
+       點選結果飛往該點並開啟彈窗。切換圖層即搜該圖層。
+     - 我附近：瀏覽器定位後標示位置，找出目前圖層最近的標記並開啟
+       其彈窗（空氣圖層即最近監測站的 AQHI 讀數），同時以 toast 顯示距離。
+     - 分享：複製含 tab／中心／縮放（及已開啟彈窗的設施名 q）的連結；
+       開啟連結時還原分頁與視角，q 存在時自動定位到該設施並開彈窗。
+     ====================================================================== */
+  let shareName = '';
+  let locateMarker = null, locateCircle = null;
+
+  function collectMarkers() {
+    const out = [];
+    const root = layers[activeLayerId()];
+    if (!root || !root.eachLayer) return out;
+    const walk = (l) => {
+      if (l.getLatLng && l.feature) out.push(l);
+      else if (l.eachLayer) l.eachLayer(walk);
+    };
+    root.eachLayer(walk);
+    return out;
+  }
+  function markerName(m) {
+    const p = (m.feature && m.feature.properties) || {};
+    const tc = state.lang === 'tc';
+    const fields = tc
+      ? ['NameTC', 'address_tc', 'Beach_TC', 'A_Station_C', 'LOCATION_TC', 'NAME_TC', 'SITE_ADDRESS_CHIN', 'address_en', 'Beach', 'A_Station_Eng', 'LOCATION_EN']
+      : ['NameEN', 'address_en', 'Beach', 'A_Station_Eng', 'LOCATION_EN', 'NAME_EN', 'SITE_ADDRESS_ENG', 'address_tc', 'Beach_TC', 'A_Station_C', 'LOCATION_TC'];
+    for (const f of fields) {
+      if (p[f] && String(p[f]).trim()) return String(p[f]).trim();
+    }
+    if (activeLayerId() === 'air') return airName(p, state.lang) || '';
+    return '';
+  }
+  function markerSearchText(m) {
+    const p = (m.feature && m.feature.properties) || {};
+    return Object.values(p).filter((v) => typeof v === 'string').join(' ').toLowerCase();
+  }
+  function flyToMarker(m) {
+    const ll = m.getLatLng();
+    map.flyTo(ll, Math.max(map.getZoom(), 16), { duration: 0.8 });
+    setTimeout(() => {
+      const root = layers[activeLayerId()];
+      if (root && root.zoomToShowLayer) root.zoomToShowLayer(m, () => m.openPopup());
+      else m.openPopup();
+    }, 850);
+  }
+  function runSearch(q) {
+    const box = $('#search-results');
+    q = String(q || '').trim().toLowerCase();
+    box.innerHTML = '';
+    if (!q) return;
+    const hits = collectMarkers()
+      .filter((m) => markerSearchText(m).indexOf(q) >= 0)
+      .slice(0, 30);
+    if (!hits.length) {
+      box.innerHTML = '<div class="search-empty">' +
+        esc(t('ui.noResults').replace('{q}', q)) + '</div>';
+      return;
+    }
+    hits.forEach((m) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'search-result'; b.setAttribute('role', 'option');
+      b.textContent = markerName(m) || q;
+      b.addEventListener('click', () => {
+        $('#search-panel').hidden = true;
+        flyToMarker(m);
+      });
+      box.appendChild(b);
+    });
+  }
+  function locateMe() {
+    const btn = $('#locate-btn');
+    if (!navigator.geolocation) { toast(t('ui.locateFail')); return; }
+    btn.classList.add('locating');
+    navigator.geolocation.getCurrentPosition((pos) => {
+      btn.classList.remove('locating');
+      const ll = L.latLng(pos.coords.latitude, pos.coords.longitude);
+      if (locateMarker) map.removeLayer(locateMarker);
+      if (locateCircle) map.removeLayer(locateCircle);
+      locateCircle = L.circle(ll, { radius: pos.coords.accuracy || 50, color: '#0066cc', weight: 1, fillOpacity: 0.12 }).addTo(map);
+      locateMarker = L.circleMarker(ll, { radius: 7, color: '#fff', weight: 2, fillColor: '#0066cc', fillOpacity: 1 }).addTo(map);
+      map.flyTo(ll, Math.max(map.getZoom(), 14), { duration: 0.8 });
+      let best = null, bestD = Infinity;
+      collectMarkers().forEach((m) => {
+        const d = ll.distanceTo(m.getLatLng());
+        if (d < bestD) { bestD = d; best = m; }
+      });
+      if (best) {
+        const dist = bestD >= 1000 ? (bestD / 1000).toFixed(1) + ' km' : Math.round(bestD) + ' m';
+        toast(t('ui.nearest').replace('{name}', markerName(best)).replace('{dist}', dist), 'success');
+        setTimeout(() => flyToMarker(best), 900);
+      }
+    }, () => {
+      btn.classList.remove('locating');
+      toast(t('ui.locateFail'));
+    }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 });
+  }
+  function shareLink() {
+    const c = map.getCenter();
+    const params = new URLSearchParams({
+      tab: state.active || 'air',
+      lat: c.lat.toFixed(5), lng: c.lng.toFixed(5), z: String(map.getZoom())
+    });
+    if (shareName) params.set('q', shareName);
+    const url = location.origin + location.pathname + '?' + params.toString();
+    const done = () => toast(t('ui.linkCopied'), 'success');
+    if (navigator.share) {
+      navigator.share({ title: document.title, url }).catch(() => {});
+    } else if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(done).catch(() => toast(url));
+    } else toast(url);
+  }
+  function initMapTools() {
+    const panel = $('#search-panel');
+    $('#search-btn').addEventListener('click', () => {
+      panel.hidden = !panel.hidden;
+      if (!panel.hidden) $('#search-input').focus();
+    });
+    $('#search-input').addEventListener('input', debounce((e) => runSearch(e.target.value), 200));
+    $('#locate-btn').addEventListener('click', locateMe);
+    $('#share-btn').addEventListener('click', shareLink);
+    map.on('popupopen', (e) => {
+      const src = e.popup && e.popup._source;
+      shareName = src && src.feature ? markerName(src) : '';
+    });
+    map.on('popupclose', () => { shareName = ''; });
+  }
 
   function initUI() {
     $('#lang-btn').addEventListener('click', () => {
@@ -4131,6 +4325,7 @@ body.has-subtabs .sub-caret { display: block; }
 
     initMap();
     initUI();
+    initMapTools();
     buildTabs();
     applyTheme('light', false);
     applyLang(lang, false);   // 會建立底圖與標籤圖層
@@ -4141,12 +4336,26 @@ body.has-subtabs .sub-caret { display: block; }
 
     // 預設顯示「香港空氣質素監測網絡」
     state.active = null;
-    /* 第一個圖層一載入完成就撤走開機畫面；6 秒安全網確保就算上游全滅，
-       畫面也不會永遠蓋住地圖（錯誤會改由分頁紅點與 toast 呈現）。 */
+    /* 深連結：?tab=recycle&lat=..&lng=..&z=..&q=設施名
+       （PWA shortcuts 的 ?tab= 亦由此生效）。 */
+    const params = new URLSearchParams(location.search);
+    const tabParam = params.get('tab');
+    const startTab = TABS.some((x) => x.id === tabParam) ? tabParam : 'air';
     const splashTimer = setTimeout(hideBootSplash, 6000);
-    Promise.resolve(activate('air')).catch(() => {}).finally(() => {
+    Promise.resolve(activate(startTab)).catch(() => {}).finally(() => {
       clearTimeout(splashTimer);
       hideBootSplash();
+      const lat = parseFloat(params.get('lat')), lng = parseFloat(params.get('lng'));
+      const z = parseInt(params.get('z'), 10);
+      if (isFinite(lat) && isFinite(lng)) {
+        map.setView([lat, lng], isFinite(z) ? z : 16);
+      }
+      const q = params.get('q');
+      if (q) {
+        const hit = collectMarkers().filter((m) =>
+          markerSearchText(m).indexOf(q.toLowerCase()) >= 0)[0];
+        if (hit) flyToMarker(hit);
+      }
     });
     prefetchRest();
     startAutoUpdate();
