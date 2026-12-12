@@ -310,6 +310,24 @@ body.has-subtabs .sub-caret { display: block; }
   cursor: pointer; font-size: calc(11.5px * var(--fs)); color: var(--text-primary);
 }
 .legend-sub input { accent-color: var(--tab-active); width: 15px; height: 15px; }
+.legend-filter { margin-top: 9px; padding-top: 8px; border-top: 1px solid var(--border-color); }
+.legend-filter-title { font-weight: 700; margin-bottom: 6px; }
+.legend-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.legend-chip {
+  display: inline-flex; align-items: center; gap: 4px; cursor: pointer;
+  border: 1px solid var(--border-color); border-radius: 999px;
+  padding: 4px 9px; font-size: calc(11.5px * var(--fs)); line-height: 1.3;
+  background: var(--bg-secondary); color: var(--text-primary); min-height: 28px;
+}
+.legend-chip input { accent-color: var(--tab-active); width: 14px; height: 14px; margin: 0; }
+.legend-chip:has(input:checked) { border-color: var(--tab-active); color: var(--tab-active); font-weight: 600; }
+.legend-filter-count { margin-top: 6px; color: var(--text-secondary); }
+.anomaly-dl {
+  display: inline-block; margin-top: 10px; cursor: pointer;
+  border: 1px solid var(--tab-active); color: var(--tab-active);
+  background: transparent; border-radius: 9px; padding: 8px 12px;
+  font-size: calc(13px * var(--fs)); font-family: inherit; font-weight: 600;
+}
 
 /* ============================================================
    Popup（統一 .custom-popup）
@@ -836,6 +854,7 @@ body.has-subtabs .sub-caret { display: block; }
       <button class="about-close" id="about-close" type="button" aria-label="關閉">✕</button>
     </div>
     <div class="about-body" id="about-body"></div>
+    <div id="about-anomaly"></div>
   </div>
 </div>
 
@@ -1013,6 +1032,16 @@ body.has-subtabs .sub-caret { display: block; }
         mapLabel: '香港環保數據地圖',
         legendLabel: '圖例',
         locate: '我附近', search: '搜尋', share: '分享連結', feedback: '意見回饋',
+        filterWaste: '按回收種類篩選',
+        filterEvAvail: '只顯示而家有位嘅充電站',
+        showingCount: '顯示 {n} / {total} 個',
+        anomalyDl: '下載數據異常清單（CSV，{n} 項）',
+        wasteTypes: { Metals:'金屬', Plastics:'塑膠', Paper:'廢紙', 'Glass Bottles':'玻璃樽',
+          'Rechargeable Batteries':'充電池', 'Fluorescent Lamp':'慳電膽／光管',
+          'Food Waste':'廚餘', 'Small Electrical and Electronic Equipment':'小型電器',
+          'Beverage Cartons':'飲品紙包', 'Plastic Bottle':'膠樽', Clothes:'舊衣',
+          'Regulated Electrical Equipment':'受管制電器', 'Barbeque Fork':'燒烤叉',
+          'Printer Cartridges':'碳粉盒', Computers:'電腦' },
         searchPh: '搜尋地區／設施名…',
         linkCopied: '連結已複製，可貼上分享',
         nearest: '最近：{name}（{dist}）',
@@ -1214,6 +1243,11 @@ body.has-subtabs .sub-caret { display: block; }
         mapLabel: 'Hong Kong Environmental Data Map',
         legendLabel: 'Legend',
         locate: 'Near me', search: 'Search', share: 'Share link', feedback: 'Feedback',
+        filterWaste: 'Filter by waste type',
+        filterEvAvail: 'Only chargers with a space now',
+        showingCount: 'Showing {n} / {total}',
+        anomalyDl: 'Download data-anomaly list (CSV, {n})',
+        wasteTypes: {},
         searchPh: 'Search district / facility…',
         linkCopied: 'Link copied — paste to share',
         nearest: 'Nearest: {name} ({dist})',
@@ -3065,6 +3099,7 @@ body.has-subtabs .sub-caret { display: block; }
       (groups[key] = groups[key] || []).push(f);
     });
     let fixed = 0;
+    const anomalyList = [];
     Object.values(groups).forEach((g) => {
       if (g.length < 2) return;
       const coords = g.map((f) => f.geometry.coordinates);
@@ -3088,16 +3123,21 @@ body.has-subtabs .sub-caret { display: block; }
         const c = f.geometry.coordinates;
         if (distKm(c, centre) <= 0.5) return;
         if (tightCluster) {
+          anomalyList.push({ cp_id: (f.properties || {}).cp_id || '', name: (f.properties || {}).address_tc || '',
+            district: (f.properties || {}).district_id || '', official: [...c], corrected: [...centre] });
           f.geometry.coordinates = [...centre]; fixed++;
         } else if (g.length === 2 && distKm(c, centre) > 5) {
           const dm = districtMedian[(f.properties || {}).district_id || ''];
           if (dm && distKm(c, dm) > distKm(centre, dm)) {
+          anomalyList.push({ cp_id: (f.properties || {}).cp_id || '', name: (f.properties || {}).address_tc || '',
+            district: (f.properties || {}).district_id || '', official: [...c], corrected: [...centre] });
             f.geometry.coordinates = [...centre]; fixed++;
           }
         }
       });
     });
     if (fixed) console.info('[recycle] corrected ' + fixed + ' official coordinate outlier(s)');
+    state.anomalies = anomalyList;
     return features;
   }
 
@@ -3165,6 +3205,7 @@ body.has-subtabs .sub-caret { display: block; }
       filter: (f) => f.geometry && f.geometry.type === 'Point'
     });
     layer.eachLayer((l) => group.addLayer(l));
+    state.evBase = layer;
     state.meta.ev = fmtDateTime(new Date());
     return clusterIfNeeded(group, layer.getLayers().length);
   }
@@ -3310,6 +3351,78 @@ body.has-subtabs .sub-caret { display: block; }
   /* ======================================================================
      11. 圖例
      ====================================================================== */
+  /* ---- 圖層篩選（回收種類／充電可用）----
+     篩選時由 base 圖層的標記重建 cluster group；base 標記本身不動，
+     取消篩選即還原全部。搜尋／定位只搜目前顯示的標記。 */
+  function rebuildCluster(lid, base, keep) {
+    const group = makeClusterGroup();
+    let n = 0, total = 0;
+    if (base && base.eachLayer) {
+      base.eachLayer((l) => {
+        total++;
+        if (keep(l)) { group.addLayer(l); n++; }
+      });
+    }
+    const wasOnMap = layers[lid] && map && map.hasLayer(layers[lid]);
+    if (wasOnMap) map.removeLayer(layers[lid]);
+    layers[lid] = group;
+    if (wasOnMap || activeLayerId() === lid) { map.addLayer(group); activeLayer = group; }
+    return { n, total };
+  }
+  function wasteTypeLabel(w) {
+    const dict = (i18n[state.lang] && i18n[state.lang].ui.wasteTypes) || {};
+    return dict[w] || w;
+  }
+  function recycleWasteTypes() {
+    const counts = {};
+    if (state.recycleBase && state.recycleBase.eachLayer) {
+      state.recycleBase.eachLayer((l) => {
+        const p = l.feature && l.feature.properties;
+        String((p && p.waste_type) || '').split(',').forEach((w) => {
+          w = w.trim(); if (w) counts[w] = (counts[w] || 0) + 1;
+        });
+      });
+    }
+    return Object.keys(counts).sort((a, b) => counts[b] - counts[a])
+      .map((w) => ({ type: w, count: counts[w] }));
+  }
+  function applyRecycleFilter() {
+    const sel = state.recycleTypes;   // null = 全部
+    const r = rebuildCluster('recycle', state.recycleBase, (l) => {
+      if (!sel) return true;
+      const p = l.feature && l.feature.properties;
+      return String((p && p.waste_type) || '').split(',')
+        .some((w) => sel.indexOf(w.trim()) >= 0);
+    });
+    const el = $('#recycle-filter-count');
+    if (el) el.textContent = t('ui.showingCount').replace('{n}', r.n).replace('{total}', r.total);
+    trackEvent('filter-recycle');
+  }
+  async function applyEvFilter() {
+    if (state.evAvailOnly) await ensureEvAvail();
+    const r = rebuildCluster('ev', state.evBase, (l) => {
+      if (!state.evAvailOnly) return true;
+      const rec = evAvailFor(l.getLatLng());
+      return !!(rec && rec.available > 0);
+    });
+    const el = $('#ev-filter-count');
+    if (el) el.textContent = t('ui.showingCount').replace('{n}', r.n).replace('{total}', r.total);
+    trackEvent('filter-ev');
+  }
+  function downloadAnomalies() {
+    const rows = [['cp_id', 'name', 'district', 'official_lng', 'official_lat', 'corrected_lng', 'corrected_lat']];
+    (state.anomalies || []).forEach((a) => rows.push(
+      [a.cp_id, a.name, a.district, a.official[0], a.official[1], a.corrected[0], a.corrected[1]]));
+    const csv = '\uFEFF' + rows.map((r) => r.map((v) =>
+      '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    a.download = 'epd-data-anomalies.csv';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    trackEvent('anomaly-download');
+  }
+
   const LEGEND_DEFS = {
     air: () => ({
       title: t('datasetNames.airNetwork'),
@@ -3400,6 +3513,26 @@ body.has-subtabs .sub-caret { display: block; }
         { type: 'dot', color: '#0f9d58', label: t('legend.recycleGreenCat') },
         { type: 'dot', color: '#7cb342', label: t('legend.recycleOtherCat') }
       ],
+      extra: (() => {
+        const types = recycleWasteTypes();
+        if (!types.length) return '';
+        const sel = state.recycleTypes;
+        return `<div class="legend-filter"><div class="legend-filter-title">${esc(t('ui.filterWaste'))}</div>` +
+          `<div class="legend-chips">` + types.map(({ type, count }) =>
+            `<label class="legend-chip"><input type="checkbox" data-waste="${esc(type)}" ${!sel || sel.indexOf(type) >= 0 ? 'checked' : ''}>${esc(wasteTypeLabel(type))} ${count}</label>`
+          ).join('') + `</div><div class="legend-filter-count" id="recycle-filter-count"></div></div>`;
+      })(),
+      wire: (bodyEl) => {
+        bodyEl.querySelectorAll('input[data-waste]').forEach((cb) => {
+          cb.addEventListener('change', () => {
+            const checked = Array.from(bodyEl.querySelectorAll('input[data-waste]:checked'))
+              .map((x) => x.dataset.waste);
+            const all = bodyEl.querySelectorAll('input[data-waste]').length;
+            state.recycleTypes = checked.length === all ? null : checked;
+            applyRecycleFilter();
+          });
+        });
+      },
       note: t('ui.officialName') + '：' + t('datasetNames.recyclePoints')
     }),
     ev: () => ({
@@ -3423,6 +3556,14 @@ body.has-subtabs .sub-caret { display: block; }
         const list = present.length ? present : order;
         return list.map((s) => ({ type: 'dot', color: EV_SPEED_COLOR[s], label: t('legend.' + labelKey[s]) }));
       })(),
+      extra: `<div class="legend-filter"><label class="legend-chip"><input type="checkbox" id="ev-avail-only" ${state.evAvailOnly ? 'checked' : ''}>${esc(t('ui.filterEvAvail'))}</label><div class="legend-filter-count" id="ev-filter-count"></div></div>`,
+      wire: (bodyEl) => {
+        const cb = bodyEl.querySelector('#ev-avail-only');
+        if (cb) cb.addEventListener('change', () => {
+          state.evAvailOnly = cb.checked;
+          applyEvFilter();
+        });
+      },
       note: t('datasetDescriptions.evChargers') + '<br><br>' + t('ui.evNote')
     }),
     noise: () => ({
@@ -3453,6 +3594,7 @@ body.has-subtabs .sub-caret { display: block; }
         : `<span class="legend-swatch" style="background:${r.color}"></span>`;
       html += `<div class="legend-row">${sw}<span>${esc(r.label)}</span></div>`;
     });
+    if (def.extra) html += def.extra;
     if (def.note) html += `<div class="legend-note">${def.note}</div>`;
     if (def.sub) {
       html += `<div class="legend-sub">` + def.sub.map((s) =>
@@ -3464,6 +3606,7 @@ body.has-subtabs .sub-caret { display: block; }
     bodyEl.querySelectorAll('input[data-sub]').forEach((cb) => {
       cb.addEventListener('change', () => toggleNoiseSub(cb.dataset.sub, cb.checked));
     });
+    if (def.wire) def.wire(bodyEl);
   }
 
   function toggleNoiseSub(id, on) {
@@ -4270,7 +4413,15 @@ body.has-subtabs .sub-caret { display: block; }
       applyLang(state.lang === 'tc' ? 'en' : 'tc', true);
     });
     const aboutModal = $('#about-modal');
-    $('#about-btn').addEventListener('click', () => { aboutModal.hidden = false; $('#about-close').focus(); });
+    $('#about-btn').addEventListener('click', () => {
+      const n = (state.anomalies || []).length;
+      $('#about-anomaly').innerHTML = n
+        ? '<button type="button" class="anomaly-dl" id="anomaly-dl">' +
+          esc(t('ui.anomalyDl').replace('{n}', n)) + '</button>' : '';
+      const dl = $('#anomaly-dl');
+      if (dl) dl.addEventListener('click', downloadAnomalies);
+      aboutModal.hidden = false; $('#about-close').focus();
+    });
     $('#about-close').addEventListener('click', () => { aboutModal.hidden = true; $('#about-btn').focus(); });
     aboutModal.addEventListener('click', (e) => { if (e.target === aboutModal) aboutModal.hidden = true; });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !aboutModal.hidden) aboutModal.hidden = true; });
