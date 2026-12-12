@@ -13,7 +13,7 @@
    ========================================================================== */
 'use strict';
 
-const VERSION = 'hk-env-map-v3';
+const VERSION = 'hk-env-map-v4';
 const SHELL_CACHE = VERSION + '-shell';
 const TILE_CACHE = VERSION + '-tiles';
 const DATA_CACHE = VERSION + '-data';
@@ -29,11 +29,16 @@ const SHELL_ASSETS = [
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-maskable-512.png',
-  'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',
-  'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',
-  'https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css',
-  'https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css',
-  'https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js'
+  './vendor/leaflet.css',
+  './vendor/leaflet.js',
+  './vendor/MarkerCluster.css',
+  './vendor/MarkerCluster.Default.css',
+  './vendor/leaflet.markercluster.js',
+  './vendor/images/layers.png',
+  './vendor/images/layers-2x.png',
+  './vendor/images/marker-icon.png',
+  './vendor/images/marker-icon-2x.png',
+  './vendor/images/marker-shadow.png'
 ];
 
 /* 圖塊來源 */

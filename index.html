@@ -16,13 +16,12 @@
 <meta property="og:url" content="https://mattpenny.github.io/epd/">
 <meta property="og:image" content="https://mattpenny.github.io/epd/icons/icon-512.png">
 <meta name="twitter:card" content="summary">
-<link rel="preconnect" href="https://unpkg.com">
 <link rel="preconnect" href="https://mapapi.geodata.gov.hk">
 
-<!-- Leaflet + MarkerCluster (CDN) -->
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
-<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css">
+<!-- Leaflet + MarkerCluster（自行托管，唔靠 CDN） -->
+<link rel="stylesheet" href="vendor/leaflet.css">
+<link rel="stylesheet" href="vendor/MarkerCluster.css">
+<link rel="stylesheet" href="vendor/MarkerCluster.Default.css">
 
 <style>
 /* ============================================================
@@ -890,8 +889,8 @@ body.has-subtabs .sub-caret { display: block; }
   <span class="close-x" id="a2hs-close" role="button" aria-label="關閉">✕</span>
 </button>
 
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+<script src="vendor/leaflet.js"></script>
+<script src="vendor/leaflet.markercluster.js"></script>
 
 <script>
 /* ==========================================================================
