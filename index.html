@@ -257,6 +257,16 @@ body.has-subtabs .sub-caret { display: block; }
   border-top: 1px solid var(--border-color);
 }
 .search-result:hover, .search-result:focus-visible { background: var(--bg-secondary); }
+.district-head { padding: 12px 14px 4px; display: flex; flex-direction: column; gap: 8px; }
+.district-head label { font-weight: 700; font-size: calc(13.5px * var(--fs)); }
+.district-head select {
+  padding: 9px 10px; border: 1px solid var(--border-color); border-radius: 9px;
+  font-size: calc(13.5px * var(--fs)); font-family: inherit;
+  background: var(--popup-bg); color: inherit; min-height: 44px;
+}
+.district-summary { padding: 8px 14px 14px; font-size: calc(13px * var(--fs)); line-height: 1.65; }
+.district-summary .d-row { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; border-top: 1px solid var(--border-color); }
+.district-summary .d-note { color: var(--text-secondary); font-size: calc(11.5px * var(--fs)); margin-top: 8px; }
 .search-empty { padding: 12px 14px; font-size: calc(13px * var(--fs)); color: var(--text-secondary); border-top: 1px solid var(--border-color); }
 
 /* ============================================================
@@ -322,6 +332,8 @@ body.has-subtabs .sub-caret { display: block; }
 .legend-chip input { accent-color: var(--tab-active); width: 14px; height: 14px; margin: 0; }
 .legend-chip:has(input:checked) { border-color: var(--tab-active); color: var(--tab-active); font-weight: 600; }
 .legend-filter-count { margin-top: 6px; color: var(--text-secondary); }
+.aqhi-trend { margin-top: 8px; }
+.aqhi-trend-title { font-size: calc(11.5px * var(--fs)); color: var(--text-secondary); margin-bottom: 2px; }
 .anomaly-dl {
   display: inline-block; margin-top: 10px; cursor: pointer;
   border: 1px solid var(--tab-active); color: var(--tab-active);
@@ -815,12 +827,21 @@ body.has-subtabs .sub-caret { display: block; }
   <button class="map-tool" id="search-btn" type="button" aria-label="搜尋" title="搜尋"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></button>
   <button class="map-tool" id="locate-btn" type="button" aria-label="我附近" title="我附近"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="7"/></svg></button>
   <button class="map-tool" id="feedback-btn" type="button" aria-label="意見回饋" title="意見回饋"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></button>
+  <button class="map-tool" id="district-btn" type="button" aria-label="地區環境摘要" title="地區環境摘要"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/><path d="M9 21v-6h6v6"/></svg></button>
   <button class="map-tool" id="share-btn" type="button" aria-label="分享連結" title="分享連結"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg></button>
 </div>
 
 <div id="search-panel" class="search-panel" hidden>
   <input id="search-input" type="search" autocomplete="off" placeholder="搜尋地區／設施名…" aria-label="搜尋地區／設施名">
   <div id="search-results" class="search-results" role="listbox"></div>
+</div>
+
+<div id="district-panel" class="search-panel" hidden>
+  <div class="district-head">
+    <label for="district-select" id="district-label">地區環境摘要</label>
+    <select id="district-select"></select>
+  </div>
+  <div id="district-summary" class="district-summary"></div>
 </div>
 
 <aside id="legend" class="legend" aria-live="polite" aria-label="圖例">
@@ -1036,6 +1057,14 @@ body.has-subtabs .sub-caret { display: block; }
         filterEvAvail: '只顯示而家有位嘅充電站',
         showingCount: '顯示 {n} / {total} 個',
         anomalyDl: '下載數據異常清單（CSV，{n} 項）',
+        aqhiTrend: '過去 24 小時 AQHI',
+        districtSummary: '地區環境摘要',
+        districtAqhi: '區內監測站 AQHI',
+        districtNoStation: '區內沒有空氣監測站',
+        districtRecycle: '回收點數目',
+        districtEv: '電動車充電站數目',
+        districtLoading: '載入數據中…',
+        districtNote: '數字由本頁已載入的官方開放數據即時計算（環保署／DATA.GOV.HK／CSDI）。',
         wasteTypes: { Metals:'金屬', Plastics:'塑膠', Paper:'廢紙', 'Glass Bottles':'玻璃樽',
           'Rechargeable Batteries':'充電池', 'Fluorescent Lamp':'慳電膽／光管',
           'Food Waste':'廚餘', 'Small Electrical and Electronic Equipment':'小型電器',
@@ -1247,6 +1276,14 @@ body.has-subtabs .sub-caret { display: block; }
         filterEvAvail: 'Only chargers with a space now',
         showingCount: 'Showing {n} / {total}',
         anomalyDl: 'Download data-anomaly list (CSV, {n})',
+        aqhiTrend: 'Past 24-hour AQHI',
+        districtSummary: 'District environment summary',
+        districtAqhi: 'AQHI at station(s) in district',
+        districtNoStation: 'No air monitoring station in this district',
+        districtRecycle: 'Recycling points',
+        districtEv: 'EV charging locations',
+        districtLoading: 'Loading data…',
+        districtNote: 'Figures computed live from official open data loaded by this page (EPD / DATA.GOV.HK / CSDI).',
         wasteTypes: {},
         searchPh: 'Search district / facility…',
         linkCopied: 'Link copied — paste to share',
@@ -2317,6 +2354,34 @@ body.has-subtabs .sub-caret { display: block; }
   }
 
   /* ---- 空氣質素 Popup ---- */
+  /* 過去 24 小時 AQHI 趨勢：官方 XML 只准 aqhi.gov.hk 跨網域讀取，
+     故由 GitHub Actions 每小時快照到同源 data/aqhi-history.json
+     （tools/build-aqhi-history.mjs），彈窗開啟時按需要抓取。 */
+  let aqhiHistPromise = null, aqhiHist = null;
+  function ensureAqhiHistory() {
+    if (aqhiHistPromise) return aqhiHistPromise;
+    aqhiHistPromise = fetchJson('data/aqhi-history.json').then((j) => {
+      aqhiHist = (j && j.stations) || {};
+      return aqhiHist;
+    }).catch(() => { aqhiHist = {}; return aqhiHist; });
+    return aqhiHistPromise;
+  }
+  function aqhiSparkline(series) {
+    if (!series || series.length < 2) return '';
+    const W = 240, H = 44, P = 3;
+    const max = Math.max(10, ...series.map((d) => d[1]));
+    const pts = series.map((d, i) => [
+      P + (W - 2 * P) * i / (series.length - 1),
+      H - P - (H - 2 * P) * Math.min(d[1], max) / max
+    ]);
+    const line = pts.map((p) => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ');
+    const last = pts[pts.length - 1];
+    return `<div class="aqhi-trend"><div class="aqhi-trend-title">${esc(t('ui.aqhiTrend'))}</div>` +
+      `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img" aria-label="${esc(t('ui.aqhiTrend'))}">` +
+      `<polyline points="${line}" fill="none" stroke="#0066cc" stroke-width="2" stroke-linejoin="round"/>` +
+      `<circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="3" fill="#0066cc"/></svg></div>`;
+  }
+
   function airPopup(p, aqhi) {
     const name = airName(p, state.lang);
     const addr = airAddress(p, state.lang);
@@ -2334,6 +2399,7 @@ body.has-subtabs .sub-caret { display: block; }
         rowStack(t('popup.lastUpdate'), esc(String(aqhi.publish_date).replace('T', ' ').slice(0, 16)));
     }
     rows += row(t('ui.dataFetched'), esc(state.meta.air || fmtDateTime(new Date())));
+    rows += `<div class="aqhi-trend-slot" data-station="${esc(airStationKey(p))}"></div>`;
     return popupShell(name || '—', rows);
   }
 
@@ -2968,6 +3034,13 @@ body.has-subtabs .sub-caret { display: block; }
         const pinCls = (aCls === 'aqhi-4' || aCls === 'aqhi-5') ? 'pin--alert' : '';
         lyr.setIcon(pinIcon(color, '🌬', pinCls));
         lyr.bindPopup(() => airPopup(p, a), { className: 'custom-popup-wrap', maxWidth: 300, autoPan: true, autoPanPadding: [30, 60] });
+        lyr.on('popupopen', (e) => {
+          ensureAqhiHistory().then(() => {
+            const el = e.popup.getElement();
+            const slot = el && el.querySelector('.aqhi-trend-slot');
+            if (slot) slot.innerHTML = aqhiSparkline(aqhiHist && aqhiHist[slot.dataset.station]);
+          });
+        });
         // 同上：tooltip 延遲求值，避免切換語言後殘留舊語言
         lyr.bindTooltip(() => esc(airName(p, state.lang)), { direction: 'top', offset: [0, -20] });
       },
@@ -4153,7 +4226,7 @@ body.has-subtabs .sub-caret { display: block; }
     const aboutTitle = $('#about-title'); if (aboutTitle) aboutTitle.textContent = t('ui.aboutTitle');
     const aboutBody = $('#about-body'); if (aboutBody) aboutBody.innerHTML = t('ui.aboutBody');
     const aboutClose = $('#about-close'); if (aboutClose) aboutClose.setAttribute('aria-label', t('ui.close'));
-    [['#search-btn', 'ui.search'], ['#locate-btn', 'ui.locate'], ['#share-btn', 'ui.share'], ['#feedback-btn', 'ui.feedback']].forEach(([sel, key]) => {
+    [['#search-btn', 'ui.search'], ['#locate-btn', 'ui.locate'], ['#share-btn', 'ui.share'], ['#feedback-btn', 'ui.feedback'], ['#district-btn', 'ui.districtSummary']].forEach(([sel, key]) => {
       const el = $(sel);
       if (el) { el.setAttribute('aria-label', t(key)); el.title = t(key); }
     });
@@ -4391,6 +4464,72 @@ body.has-subtabs .sub-caret { display: block; }
       encodeURIComponent(subject) + '&body=' + encodeURIComponent(lines.filter(Boolean).join('\n'));
   }
 
+  /* ---- 地區環境摘要 ----
+     18 區選單；數字即時由已載入（或按需要載入）的官方圖層計算：
+     AQHI 用監測站所屬地區對照、回收點用 district_id、充電站用
+     區議會地區欄位。沒有監測站的地區如實顯示，不估算。 */
+  const DISTRICTS = [
+    { tc: '中西區', en: 'Central and Western', rid: 'Central_Western', stations: ['Central/Western', 'Central'] },
+    { tc: '灣仔', en: 'Wan Chai', rid: 'Wan_Chai', stations: ['Causeway Bay'] },
+    { tc: '東區', en: 'Eastern', rid: 'Eastern', stations: ['Eastern'] },
+    { tc: '南區', en: 'Southern', rid: 'Southern', stations: ['Southern'] },
+    { tc: '油尖旺', en: 'Yau Tsim Mong', rid: 'Yau_Tsim_Mong', stations: ['Mong Kok'] },
+    { tc: '深水埗', en: 'Sham Shui Po', rid: 'Sham_Shui_Po', stations: ['Sham Shui Po'] },
+    { tc: '九龍城', en: 'Kowloon City', rid: 'Kowloon_City', stations: [] },
+    { tc: '黃大仙', en: 'Wong Tai Sin', rid: 'Wong_Tai_Sin', stations: [] },
+    { tc: '觀塘', en: 'Kwun Tong', rid: 'Kwun_Tong', stations: ['Kwun Tong'] },
+    { tc: '荃灣', en: 'Tsuen Wan', rid: 'Tsuen_Wan', stations: ['Tsuen Wan'] },
+    { tc: '屯門', en: 'Tuen Mun', rid: 'Tuen_Mun', stations: ['Tuen Mun'] },
+    { tc: '元朗', en: 'Yuen Long', rid: 'Yuen_Long', stations: ['Yuen Long'] },
+    { tc: '北區', en: 'North', rid: 'North', stations: ['Tap Mun'] },
+    { tc: '大埔', en: 'Tai Po', rid: 'Tai_Po', stations: ['Tai Po'] },
+    { tc: '西貢', en: 'Sai Kung', rid: 'Sai_Kung', stations: [] },
+    { tc: '沙田', en: 'Sha Tin', rid: 'Sha_Tin', stations: ['Sha Tin'] },
+    { tc: '葵青', en: 'Kwai Tsing', rid: 'Kwai_Tsing', stations: ['Kwai Chung'] },
+    { tc: '離島', en: 'Islands', rid: 'Islands', stations: ['Tung Chung'] }
+  ];
+  function fillDistrictSelect() {
+    const sel = $('#district-select');
+    if (!sel) return;
+    const cur = sel.value;
+    sel.innerHTML = DISTRICTS.map((d, i) =>
+      `<option value="${i}">${esc(state.lang === 'tc' ? d.tc : d.en)}</option>`).join('');
+    if (cur) sel.value = cur;
+    $('#district-label').textContent = t('ui.districtSummary');
+  }
+  async function renderDistrictSummary() {
+    const box = $('#district-summary');
+    const d = DISTRICTS[Number($('#district-select').value) || 0];
+    box.innerHTML = '<div>' + esc(t('ui.districtLoading')) + '</div>';
+    await Promise.all([
+      ensureLayer('air').catch(() => null),
+      ensureLayer('recycle').catch(() => null),
+      ensureLayer('ev').catch(() => null)
+    ]);
+    let recycleN = 0, evN = 0;
+    if (state.recycleBase) state.recycleBase.eachLayer((l) => {
+      const p = l.feature && l.feature.properties;
+      if (p && p.district_id === d.rid) recycleN++;
+    });
+    if (state.evBase) state.evBase.eachLayer((l) => {
+      const p = l.feature && l.feature.properties;
+      const en = String((p && p.NAME_OF_DISTRICT_COUNCIL_DISTRICT_EN) || '');
+      const tc = String((p && p.NAME_OF_DISTRICT_COUNCIL_DISTRICT_TC) || '');
+      if (en.indexOf(d.en) >= 0 || tc.indexOf(d.tc) >= 0) evN++;
+    });
+    const aqhiRows = (state.aqhi || [])
+      .filter((a) => d.stations.indexOf(String(a.station).trim()) >= 0)
+      .map((a) => `<div class="d-row"><span>${esc(a.station)}</span><strong>AQHI ${esc(a.aqhi)}</strong></div>`)
+      .join('');
+    box.innerHTML =
+      `<div class="d-row"><span>${esc(t('ui.districtAqhi'))}</span></div>` +
+      (aqhiRows || `<div class="d-row"><span>${esc(t('ui.districtNoStation'))}</span></div>`) +
+      `<div class="d-row"><span>${esc(t('ui.districtRecycle'))}</span><strong>${recycleN}</strong></div>` +
+      `<div class="d-row"><span>${esc(t('ui.districtEv'))}</span><strong>${evN}</strong></div>` +
+      `<div class="d-note">${esc(t('ui.districtNote'))}</div>`;
+    trackEvent('district-summary');
+  }
+
   function initMapTools() {
     const panel = $('#search-panel');
     $('#search-btn').addEventListener('click', () => {
@@ -4401,6 +4540,14 @@ body.has-subtabs .sub-caret { display: block; }
     $('#locate-btn').addEventListener('click', () => { trackEvent('locate'); locateMe(); });
     $('#share-btn').addEventListener('click', shareLink);
     $('#feedback-btn').addEventListener('click', feedbackMail);
+    fillDistrictSelect();
+    $('#district-btn').addEventListener('click', () => {
+      const panel = $('#district-panel');
+      panel.hidden = !panel.hidden;
+      $('#search-panel').hidden = true;
+      if (!panel.hidden) renderDistrictSummary();
+    });
+    $('#district-select').addEventListener('change', renderDistrictSummary);
     map.on('popupopen', (e) => {
       const src = e.popup && e.popup._source;
       shareName = src && src.feature ? markerName(src) : '';

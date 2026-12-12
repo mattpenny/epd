@@ -1,0 +1,44 @@
+name: Update AQHI 24-hour history snapshot
+
+# WHY: the official past-24h AQHI XML (aqhi.gov.hk) only allows its own
+# origin via CORS, so the browser can never fetch it. This job performs the
+# fetch outside the browser and commits a compact same-origin copy that the
+# page reads from data/aqhi-history.json (same pattern as EV availability).
+# AQHI is published hourly, so an hourly snapshot is enough.
+
+on:
+  schedule:
+    - cron: '7 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: aqhi-history
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Fetch and compact the official past-24h AQHI data
+        run: node tools/build-aqhi-history.mjs
+
+      - name: Commit if the snapshot changed
+        run: |
+          if [ -z "$(git status --porcelain data/aqhi-history.json)" ]; then
+            echo "No change in snapshot; nothing to commit."
+            exit 0
+          fi
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/aqhi-history.json
+          git commit -m "chore: update AQHI 24h history snapshot"
+          git push
