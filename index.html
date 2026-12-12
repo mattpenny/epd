@@ -2975,9 +2975,10 @@ body.has-subtabs .sub-caret { display: block; }
      相距逾 5 公里的至少有北圍村垃圾站、長貴邨、修頓遊樂場、牛津道遊樂場）。
      修正方法：以「地址主名（括號前）＋地區」分組——同名設施在不同地區
      是不同地點（例如松苑、時代廣場各區都有），不可混為一談；同組座標
-     應在同一建築／地點。若某點與同組主群相距逾 500 米，視為官方座標
-     錯誤，移至主群中位座標。只有兩點且相距逾 500 米時，以所屬地區全部
-     回收點的中位座標判斷哪一點離群（離地區中位較遠者為錯誤一方）。
+     應在同一建築／地點。智能門檻：離主群逾 500 米且主群夠集中（至少 3 點擠在 200 米內，
+     證明是同一座建築物）才視為官方座標錯誤，移至主群中位座標；主群
+     本身分散的組別不動。只有兩點時只在相距逾 5 公里且離地區中位較遠
+     一方才修正。
      連鎖店（有限公司）與沿路分佈的回收點（路／道／街／引水道／長廊）
      本來就分散各處，一律不修正；離島等真正偏遠的回收點亦不受影響。 */
   function fixRecycleCoords(features) {
@@ -3016,12 +3017,20 @@ body.has-subtabs .sub-caret { display: block; }
       });
       if (!best || best.length === g.length) return;   // 全組一致，無需修正
       const centre = [median(best.map((c) => c[0])), median(best.map((c) => c[1]))];
+      /* 智能門檻（站主決定 2026-12-12）：500 米起跳，但主群必須夠集中
+         （至少 3 點、全部在中心 200 米內，證明是同一座建築物）才修正
+         離群點；主群本身分散的組別（水塘、山徑、大公園）不動，避免
+         把沿途／園內合法分佈的回收點誤搬到同一位置。
+         只有兩點時無法由集中程度判斷，只在相距逾 5 公里（明顯錯誤，
+         如跌入海中）且離地區中位較遠一方才修正。 */
+      const tightCluster = best.length >= 3 &&
+        best.every((c) => distKm(c, centre) <= 0.2);
       g.forEach((f) => {
         const c = f.geometry.coordinates;
         if (distKm(c, centre) <= 0.5) return;
-        if (best.length >= 2) {
+        if (tightCluster) {
           f.geometry.coordinates = [...centre]; fixed++;
-        } else if (g.length === 2) {
+        } else if (g.length === 2 && distKm(c, centre) > 5) {
           const dm = districtMedian[(f.properties || {}).district_id || ''];
           if (dm && distKm(c, dm) > distKm(centre, dm)) {
             f.geometry.coordinates = [...centre]; fixed++;
