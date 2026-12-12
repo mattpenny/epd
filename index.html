@@ -1073,7 +1073,7 @@ body.has-subtabs .sub-caret { display: block; }
           'Food Waste':'廚餘', 'Small Electrical and Electronic Equipment':'小型電器',
           'Beverage Cartons':'飲品紙包', 'Plastic Bottle':'膠樽', Clothes:'舊衣',
           'Regulated Electrical Equipment':'受管制電器', 'Barbeque Fork':'燒烤叉',
-          'Printer Cartridges':'碳粉盒', Computers:'電腦' },
+          'Printer Cartridges':'碳粉盒', Computers:'電腦', 'Other Description':'其他' },
         searchPh: '搜尋地區／設施名…',
         linkCopied: '連結已複製，可貼上分享',
         nearest: '最近：{name}（{dist}）',
@@ -2949,6 +2949,15 @@ body.has-subtabs .sub-caret { display: block; }
     return popupShell(label || proj || t('datasetNames.habitat'), rows);
   }
 
+  const DISTRICT_ID_TC = {
+    Central_Western: '中西區', Eastern: '東區', Southern: '南區', Wan_Chai: '灣仔區',
+    Kowloon_City: '九龍城區', Kwun_Tong: '觀塘區', Sham_Shui_Po: '深水埗區',
+    Wong_Tai_Sin: '黃大仙區', Yau_Tsim_Mong: '油尖旺區',
+    Islands: '離島區', Kwai_Tsing: '葵青區', North: '北區', Sai_Kung: '西貢區',
+    Sha_Tin: '沙田區', Tai_Po: '大埔區', Tsuen_Wan: '荃灣區',
+    Tuen_Mun: '屯門區', Yuen_Long: '元朗區'
+  };
+
   /* ---- 回收點 Popup ---- */
   function recyclePopup(p) {
     const isTc = state.lang === 'tc';
@@ -2956,8 +2965,16 @@ body.has-subtabs .sub-caret { display: block; }
     const cat = p.legend ? (isTc ? (RECYCLE_CAT_TC[p.legend] || p.legend) : p.legend) : '';
     let rows = row(t('popup.address'), `<span class="cp-address">${esc(addr || '—')}</span>`);
     if (cat) rows += row(t('popup.facilityType'), esc(cat));
-    if (p.waste_type) rows += row(t('popup.recycleType'), esc(p.waste_type));
-    if (p.district_id) rows += row(t('popup.district'), esc(String(p.district_id).replace(/_/g, ' ')));
+    if (p.waste_type) {
+      const types = String(p.waste_type).split(',').map((w) => wasteTypeLabel(w.trim())).filter(Boolean);
+      rows += row(t('popup.recycleType'), esc(types.join(isTc ? '、' : ', ')));
+    }
+    if (p.district_id) {
+      const dist = isTc
+        ? (DISTRICT_ID_TC[p.district_id] || String(p.district_id).replace(/_/g, ' '))
+        : String(p.district_id).replace(/_/g, ' ');
+      rows += row(t('popup.district'), esc(dist));
+    }
     rows += row(t('ui.dataFetched'), esc(state.meta.recycle || fmtDateTime(new Date())));
     return popupShell(addr || t('datasetNames.recyclePoints'), rows);
   }
