@@ -2975,8 +2975,8 @@ body.has-subtabs .sub-caret { display: block; }
      相距逾 5 公里的至少有北圍村垃圾站、長貴邨、修頓遊樂場、牛津道遊樂場）。
      修正方法：以「地址主名（括號前）＋地區」分組——同名設施在不同地區
      是不同地點（例如松苑、時代廣場各區都有），不可混為一談；同組座標
-     應在同一建築／地點。若某點與同組主群相距逾 5 公里，視為官方座標
-     錯誤，移至主群中位座標。只有兩點且相距逾 5 公里時，以所屬地區全部
+     應在同一建築／地點。若某點與同組主群相距逾 500 米，視為官方座標
+     錯誤，移至主群中位座標。只有兩點且相距逾 500 米時，以所屬地區全部
      回收點的中位座標判斷哪一點離群（離地區中位較遠者為錯誤一方）。
      連鎖店（有限公司）與沿路分佈的回收點（路／道／街／引水道／長廊）
      本來就分散各處，一律不修正；離島等真正偏遠的回收點亦不受影響。 */
@@ -3008,17 +3008,17 @@ body.has-subtabs .sub-caret { display: block; }
     Object.values(groups).forEach((g) => {
       if (g.length < 2) return;
       const coords = g.map((f) => f.geometry.coordinates);
-      // 主群：鄰居（2 公里內）最多的點及其鄰居
+      // 主群：鄰居（500 米內）最多的點及其鄰居
       let best = null;
       coords.forEach((c, i) => {
-        const near = coords.filter((o) => distKm(c, o) <= 5);
+        const near = coords.filter((o) => distKm(c, o) <= 0.5);
         if (!best || near.length > best.length) best = near;
       });
       if (!best || best.length === g.length) return;   // 全組一致，無需修正
       const centre = [median(best.map((c) => c[0])), median(best.map((c) => c[1]))];
       g.forEach((f) => {
         const c = f.geometry.coordinates;
-        if (distKm(c, centre) <= 5) return;
+        if (distKm(c, centre) <= 0.5) return;
         if (best.length >= 2) {
           f.geometry.coordinates = [...centre]; fixed++;
         } else if (g.length === 2) {
