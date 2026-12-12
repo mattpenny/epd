@@ -2371,18 +2371,36 @@ body.has-subtabs .sub-caret { display: block; }
   }
   function aqhiSparkline(series) {
     if (!series || series.length < 2) return '';
-    const W = 240, H = 44, P = 3;
-    const max = Math.max(10, ...series.map((d) => d[1]));
-    const pts = series.map((d, i) => [
-      P + (W - 2 * P) * i / (series.length - 1),
-      H - P - (H - 2 * P) * Math.min(d[1], max) / max
-    ]);
+    /* 座標軸：Y 軸固定 0–10（AQHI 單位），格線 1／5／10；
+       X 軸標示香港時間（起點／中點／終點，HH:00）。 */
+    const W = 248, H = 88, L = 26, R = 6, T = 6, B = 18;
+    const iw = W - L - R, ih = H - T - B;
+    const y = (v) => T + ih * (1 - Math.min(Math.max(v, 0), 10) / 10);
+    const x = (i) => L + iw * i / (series.length - 1);
+    const pts = series.map((d, i) => [x(i), y(d[1])]);
     const line = pts.map((p) => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ');
     const last = pts[pts.length - 1];
-    return `<div class="aqhi-trend"><div class="aqhi-trend-title">${esc(t('ui.aqhiTrend'))}</div>` +
+    const hourLabel = (iso) => {
+      const d = new Date(iso);
+      return String((d.getUTCHours() + 8) % 24).padStart(2, '0') + ':00';
+    };
+    const grid = [1, 5, 10].map((v) =>
+      `<line x1="${L}" y1="${y(v).toFixed(1)}" x2="${W - R}" y2="${y(v).toFixed(1)}" stroke="#d7dee8" stroke-width="1"/>` +
+      `<text x="${L - 4}" y="${(y(v) + 3).toFixed(1)}" font-size="9" fill="#5a6b7d" text-anchor="end">${v}</text>`
+    ).join('');
+    const xi = [0, Math.floor((series.length - 1) / 2), series.length - 1];
+    const xlabels = xi.map((i, k) =>
+      `<text x="${x(i).toFixed(1)}" y="${H - 5}" font-size="9" fill="#5a6b7d" ` +
+      `text-anchor="${k === 0 ? 'start' : k === 2 ? 'end' : 'middle'}">${hourLabel(series[i][0])}</text>`
+    ).join('');
+    return `<div class="aqhi-trend"><div class="aqhi-trend-title">${esc(t('ui.aqhiTrend'))}（AQHI）</div>` +
       `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img" aria-label="${esc(t('ui.aqhiTrend'))}">` +
+      grid +
+      `<line x1="${L}" y1="${T}" x2="${L}" y2="${T + ih}" stroke="#9fb0c3" stroke-width="1"/>` +
+      `<line x1="${L}" y1="${T + ih}" x2="${W - R}" y2="${T + ih}" stroke="#9fb0c3" stroke-width="1"/>` +
       `<polyline points="${line}" fill="none" stroke="#0066cc" stroke-width="2" stroke-linejoin="round"/>` +
-      `<circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="3" fill="#0066cc"/></svg></div>`;
+      `<circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="3" fill="#0066cc"/>` +
+      xlabels + `</svg></div>`;
   }
 
   function airPopup(p, aqhi) {
