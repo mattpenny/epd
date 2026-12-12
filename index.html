@@ -9,6 +9,15 @@
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#ffffff" id="meta-theme-color">
 <link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="香港環保數據地圖 HK Env Data Map">
+<meta property="og:description" content="一站式互動地圖：空氣質素健康指數、水質、回收點、電動車充電站等香港環境數據，實時更新。">
+<meta property="og:url" content="https://mattpenny.github.io/epd/">
+<meta property="og:image" content="https://mattpenny.github.io/epd/icons/icon-512.png">
+<meta name="twitter:card" content="summary">
+<link rel="preconnect" href="https://unpkg.com">
+<link rel="preconnect" href="https://mapapi.geodata.gov.hk">
 
 <!-- Leaflet + MarkerCluster (CDN) -->
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
@@ -99,6 +108,7 @@ body { overflow: hidden; }
 }
 .tab:focus-visible { outline: 2px solid var(--tab-active); outline-offset: 2px; }
 .tab .tab-icon { font-size: calc(15px * var(--fs)); line-height: 1; }
+.tab .tab-icon svg { width: 1.15em; height: 1.15em; display: block; }
 .tab .err-dot {
   position: absolute; top: 6px; right: 6px;
   width: 8px; height: 8px; border-radius: 50%;
@@ -191,6 +201,28 @@ body.has-subtabs .sub-caret { display: block; }
   border-color: var(--border-color); color: var(--text-primary);
 }
 .fs-group .fs-btn:disabled:active { transform: none; }
+.about-modal {
+  position: fixed; inset: 0; z-index: 2000;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(0,0,0,.45); padding: 18px;
+}
+.about-modal[hidden] { display: none; }
+.about-card {
+  background: var(--popup-bg); color: var(--popup-text);
+  border-radius: 14px; box-shadow: var(--shadow-strong);
+  max-width: 520px; width: 100%; max-height: 85vh; overflow-y: auto;
+  padding: 18px 20px;
+}
+.about-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.about-head h2 { margin: 0; font-size: calc(17px * var(--fs)); }
+.about-close {
+  border: 0; background: var(--bg-secondary); color: var(--text-primary);
+  width: 36px; height: 36px; border-radius: 9px; cursor: pointer; font-size: 15px;
+}
+.about-close:focus-visible { outline: 2px solid var(--tab-active); outline-offset: 2px; }
+.about-body { font-size: calc(13.5px * var(--fs)); line-height: 1.65; color: var(--text-primary); }
+.about-body p { margin: 10px 0; }
+.about-body a { color: var(--tab-active); }
 
 /* ============================================================
    地圖
@@ -706,6 +738,8 @@ body.has-subtabs .sub-caret { display: block; }
   <nav class="tabs" role="tablist" id="tabs" aria-label="數據圖層"></nav>
 
   <div class="actions">
+    <button class="icon-btn" id="about-btn" type="button"
+            aria-label="關於及資料來源" title="關於及資料來源"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></button>
     <button class="icon-btn" id="lang-btn" type="button"
             aria-label="切換語言 中文/English" title="切換語言">中 / EN</button>
     <div class="fs-group" role="group" id="fs-group" aria-label="字體大小">
@@ -745,6 +779,16 @@ body.has-subtabs .sub-caret { display: block; }
     <div class="splash-title">香港環保數據地圖</div>
     <div class="splash-sub">載入最新環境數據…</div>
     <div class="splash-bar"><span></span></div>
+  </div>
+</div>
+
+<div id="about-modal" class="about-modal" hidden>
+  <div class="about-card" role="dialog" aria-modal="true" aria-labelledby="about-title">
+    <div class="about-head">
+      <h2 id="about-title">關於及資料來源</h2>
+      <button class="about-close" id="about-close" type="button" aria-label="關閉">✕</button>
+    </div>
+    <div class="about-body" id="about-body"></div>
   </div>
 </div>
 
@@ -921,6 +965,9 @@ body.has-subtabs .sub-caret { display: block; }
         tabsLabel: '數據圖層',
         mapLabel: '香港環保數據地圖',
         legendLabel: '圖例',
+        aboutBtn: '關於及資料來源',
+        aboutTitle: '關於及資料來源',
+        aboutBody: '<p>本網站將香港公開環境數據整合於同一互動地圖，包括空氣質素健康指數（AQHI）、泳灘／海事／河流水質、回收點、電動車充電站、低噪音路面、建築噪音許可證及生態生境資料。</p><p><strong>資料來源：</strong>環境保護署、<a href="https://data.gov.hk" target="_blank" rel="noopener">DATA.GOV.HK</a>、空間數據共享平台（CSDI）；底圖由地政總署提供。數據按各數據集的開放數據條款使用，並註明來源。</p><p><strong>更新頻率：</strong>空氣質素約每 10 分鐘、電動車充電站約每 15 分鐘自動更新；其他數據按官方發布節奏更新。各監測點的資料擷取時間顯示於其彈窗內。</p><p><strong>免責聲明：</strong>本網站為獨立開發的資訊工具，並非環境保護署官方網站。數據以官方發布為準，如有差異，請以環保署網站資料作實。</p>',
         close: '關閉',
         dataFetched: '資料擷取時間',
         lastUpdated: '最後更新',
@@ -1113,6 +1160,9 @@ body.has-subtabs .sub-caret { display: block; }
         tabsLabel: 'Data layers',
         mapLabel: 'Hong Kong Environmental Data Map',
         legendLabel: 'Legend',
+        aboutBtn: 'About and data sources',
+        aboutTitle: 'About and data sources',
+        aboutBody: '<p>This site brings Hong Kong public environmental data together on one interactive map: Air Quality Health Index (AQHI), beach / marine / river water quality, recycling points, EV chargers, low-noise road surfaces, construction noise permits and ecological habitat data.</p><p><strong>Data sources:</strong> Environmental Protection Department, <a href="https://data.gov.hk" target="_blank" rel="noopener">DATA.GOV.HK</a> and the Common Spatial Data Infrastructure (CSDI); base map by the Lands Department. Data is used under the respective open data terms with attribution.</p><p><strong>Update frequency:</strong> air quality refreshes about every 10 minutes and EV chargers about every 15 minutes; other datasets follow their official release cycles. Each station popup shows when its data was retrieved.</p><p><strong>Disclaimer:</strong> This is an independently developed information tool, not an official EPD website. Official published data prevails in case of any discrepancy.</p>',
         close: 'Close',
         dataFetched: 'Data retrieved at',
         lastUpdated: 'Last updated',
@@ -1359,18 +1409,19 @@ body.has-subtabs .sub-caret { display: block; }
      縮寫按語言不同：中文用中文短名，英文用英文縮寫。
      註：加 short 屬性的分頁，其顯示文字不再跟隨 t('tabs.…')，故縮寫本身
      不隨語言切換而改變（見 refreshTabLabels）。 */
+  const svgIcon = (p) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>';
   const TABS = [
-    { id: 'air',     icon: '🌬️', short: { tc: '空氣',   en: 'HK·AQ' } },
+    { id: 'air',     icon: svgIcon('<path d="M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2"/><path d="M9.6 4.6A2 2 0 1 1 11 8H2"/><path d="M12.6 19.4A2 2 0 1 0 14 16H2"/>'), short: { tc: '空氣',   en: 'HK·AQ' } },
     /* 「水質數據」分頁下有三個子分頁，各自是一個獨立圖層。
        註：過去泳灘水質數據不設子分頁 —— 它與「泳灘水質等級」是同一個位置的
        同一批泳灘，獨立成一個圖層只會令載入時間變長（40 個泳灘序列）並重複
        同一批標記。改為在泳灘彈窗內按「歷史記錄」即時查該泳灘的序列。 */
-    { id: 'water',   icon: '💧', short: { tc: '水質',   en: 'WQ' }, subs: ['beach', 'marine', 'river'] },
-    { id: 'recycle', icon: '♻️', short: { tc: '回收',   en: 'GC' } },
-    { id: 'ev',      icon: '🔌', short: { tc: '充電',   en: 'EV' } },
-    { id: 'noise',   icon: '🔇', short: { tc: '噪音',   en: 'LNRS' } },
-    { id: 'cnp',     icon: '🚧', short: { tc: '許可證', en: 'CNP' } },
-    { id: 'habitat', icon: '🌿', short: { tc: '生境',   en: 'EIA' } }
+    { id: 'water',   icon: svgIcon('<path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/>'), short: { tc: '水質',   en: 'WQ' }, subs: ['beach', 'marine', 'river'] },
+    { id: 'recycle', icon: svgIcon('<path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/>'), short: { tc: '回收',   en: 'GC' } },
+    { id: 'ev',      icon: svgIcon('<path d="M9 2v6"/><path d="M15 2v6"/><path d="M5 8h14v3a7 7 0 0 1-14 0z"/><path d="M12 18v4"/>'), short: { tc: '充電',   en: 'EV' } },
+    { id: 'noise',   icon: svgIcon('<path d="M11 5 6 9H2v6h4l5 4z"/><path d="m22 9-6 6"/><path d="m16 9 6 6"/>'), short: { tc: '噪音',   en: 'LNRS' } },
+    { id: 'cnp',     icon: svgIcon('<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4"/><path d="M12 17h.01"/>'), short: { tc: '許可證', en: 'CNP' } },
+    { id: 'habitat', icon: svgIcon('<path d="M11 20A7 7 0 0 1 4 13c0-5 4-9 12-9 3 0 4 1 4 1s0 1-1 4c-1.5 5-4 9-8 11z"/><path d="M4 21c4-6 8-10 12-12"/>'), short: { tc: '生境',   en: 'EIA' } }
   ];
 
   /* 「水質數據」分頁的子分頁（同時就是圖層 id） */
@@ -3821,6 +3872,11 @@ body.has-subtabs .sub-caret { display: block; }
     const mapEl = $('#map'); if (mapEl) mapEl.setAttribute('aria-label', t('ui.mapLabel'));
     const legendEl = $('#legend'); if (legendEl) legendEl.setAttribute('aria-label', t('ui.legendLabel'));
     const a2hsClose = $('#a2hs-close'); if (a2hsClose) a2hsClose.setAttribute('aria-label', t('ui.close'));
+    const aboutBtn = $('#about-btn');
+    if (aboutBtn) { aboutBtn.setAttribute('aria-label', t('ui.aboutBtn')); aboutBtn.title = t('ui.aboutBtn'); }
+    const aboutTitle = $('#about-title'); if (aboutTitle) aboutTitle.textContent = t('ui.aboutTitle');
+    const aboutBody = $('#about-body'); if (aboutBody) aboutBody.innerHTML = t('ui.aboutBody');
+    const aboutClose = $('#about-close'); if (aboutClose) aboutClose.setAttribute('aria-label', t('ui.close'));
 
     // Tab 文字
     document.querySelectorAll('.tab').forEach((b) => {
@@ -3907,6 +3963,11 @@ body.has-subtabs .sub-caret { display: block; }
     $('#lang-btn').addEventListener('click', () => {
       applyLang(state.lang === 'tc' ? 'en' : 'tc', true);
     });
+    const aboutModal = $('#about-modal');
+    $('#about-btn').addEventListener('click', () => { aboutModal.hidden = false; $('#about-close').focus(); });
+    $('#about-close').addEventListener('click', () => { aboutModal.hidden = true; $('#about-btn').focus(); });
+    aboutModal.addEventListener('click', (e) => { if (e.target === aboutModal) aboutModal.hidden = true; });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !aboutModal.hidden) aboutModal.hidden = true; });
     $('#update-banner').addEventListener('click', () => { location.reload(); });
     $('#fs-down').addEventListener('click', () => stepFontScale(-1));
     $('#fs-up').addEventListener('click', () => stepFontScale(1));
