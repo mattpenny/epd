@@ -796,6 +796,7 @@ body.has-subtabs .sub-caret { display: block; }
 <div class="map-tools" role="group" aria-label="地圖工具">
   <button class="map-tool" id="search-btn" type="button" aria-label="搜尋" title="搜尋"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></button>
   <button class="map-tool" id="locate-btn" type="button" aria-label="我附近" title="我附近"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="7"/></svg></button>
+  <button class="map-tool" id="feedback-btn" type="button" aria-label="意見回饋" title="意見回饋"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></button>
   <button class="map-tool" id="share-btn" type="button" aria-label="分享連結" title="分享連結"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg></button>
 </div>
 
@@ -1011,7 +1012,7 @@ body.has-subtabs .sub-caret { display: block; }
         tabsLabel: '數據圖層',
         mapLabel: '香港環保數據地圖',
         legendLabel: '圖例',
-        locate: '我附近', search: '搜尋', share: '分享連結',
+        locate: '我附近', search: '搜尋', share: '分享連結', feedback: '意見回饋',
         searchPh: '搜尋地區／設施名…',
         linkCopied: '連結已複製，可貼上分享',
         nearest: '最近：{name}（{dist}）',
@@ -1212,7 +1213,7 @@ body.has-subtabs .sub-caret { display: block; }
         tabsLabel: 'Data layers',
         mapLabel: 'Hong Kong Environmental Data Map',
         legendLabel: 'Legend',
-        locate: 'Near me', search: 'Search', share: 'Share link',
+        locate: 'Near me', search: 'Search', share: 'Share link', feedback: 'Feedback',
         searchPh: 'Search district / facility…',
         linkCopied: 'Link copied — paste to share',
         nearest: 'Nearest: {name} ({dist})',
@@ -3754,6 +3755,7 @@ body.has-subtabs .sub-caret { display: block; }
 
   async function activate(id) {
     state.active = id;
+    trackEvent('tab-' + id);
     setTabState(id);
     updateSubTabs();
     clearMapLayers();
@@ -4008,7 +4010,7 @@ body.has-subtabs .sub-caret { display: block; }
     const aboutTitle = $('#about-title'); if (aboutTitle) aboutTitle.textContent = t('ui.aboutTitle');
     const aboutBody = $('#about-body'); if (aboutBody) aboutBody.innerHTML = t('ui.aboutBody');
     const aboutClose = $('#about-close'); if (aboutClose) aboutClose.setAttribute('aria-label', t('ui.close'));
-    [['#search-btn', 'ui.search'], ['#locate-btn', 'ui.locate'], ['#share-btn', 'ui.share']].forEach(([sel, key]) => {
+    [['#search-btn', 'ui.search'], ['#locate-btn', 'ui.locate'], ['#share-btn', 'ui.share'], ['#feedback-btn', 'ui.feedback']].forEach(([sel, key]) => {
       const el = $(sel);
       if (el) { el.setAttribute('aria-label', t(key)); el.title = t(key); }
     });
@@ -4196,6 +4198,7 @@ body.has-subtabs .sub-caret { display: block; }
     }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 });
   }
   function shareLink() {
+    trackEvent('share');
     const c = map.getCenter();
     const params = new URLSearchParams({
       tab: state.active || 'air',
@@ -4210,15 +4213,51 @@ body.has-subtabs .sub-caret { display: block; }
       navigator.clipboard.writeText(url).then(done).catch(() => toast(url));
     } else toast(url);
   }
+  /* 用量統計（GoatCounter，私隱友善：無 cookie、不追蹤個人）。
+     啟用方法：到 goatcounter.com 免費註冊，取得網站代碼後填入下面
+     ANALYTICS_CODE（例如 'hkepdmap'），重新部署即生效；留空則完全
+     不載入任何統計腳本。事件：切換分頁、搜尋、定位、分享、回饋。 */
+  const ANALYTICS_CODE = '';
+  function trackEvent(name) {
+    if (window.goatcounter && window.goatcounter.count) {
+      window.goatcounter.count({ path: 'event/' + name, event: true });
+    }
+  }
+  function initAnalytics() {
+    if (!ANALYTICS_CODE) return;
+    const sc = document.createElement('script');
+    sc.async = true;
+    sc.src = 'https://gc.zgo.at/count.js';
+    sc.dataset.goatcounter = 'https://' + ANALYTICS_CODE + '.goatcounter.com/count';
+    document.head.appendChild(sc);
+  }
+  /* 意見回饋：開電郵並預填目前分頁／已開啟的設施，方便市民報告
+     數據錯誤。收件地址為站主電郵。 */
+  function feedbackMail() {
+    trackEvent('feedback');
+    const tc = state.lang === 'tc';
+    const subject = tc ? '香港環保數據地圖 — 意見回饋' : 'HK Env Data Map — Feedback';
+    const lines = tc
+      ? ['你好，我想報告／建議：', '', '（請在此填寫）', '',
+         '目前分頁：' + (state.active || ''), shareName ? '相關設施：' + shareName : '',
+         '連結：' + location.href]
+      : ['Hello, I would like to report / suggest:', '', '(please write here)', '',
+         'Current tab: ' + (state.active || ''), shareName ? 'Facility: ' + shareName : '',
+         'Link: ' + location.href];
+    location.href = 'mailto:matt.cheang@gmail.com?subject=' +
+      encodeURIComponent(subject) + '&body=' + encodeURIComponent(lines.filter(Boolean).join('\n'));
+  }
+
   function initMapTools() {
     const panel = $('#search-panel');
     $('#search-btn').addEventListener('click', () => {
       panel.hidden = !panel.hidden;
       if (!panel.hidden) $('#search-input').focus();
     });
-    $('#search-input').addEventListener('input', debounce((e) => runSearch(e.target.value), 200));
-    $('#locate-btn').addEventListener('click', locateMe);
+    $('#search-input').addEventListener('input', debounce((e) => { trackEvent('search'); runSearch(e.target.value); }, 200));
+    $('#locate-btn').addEventListener('click', () => { trackEvent('locate'); locateMe(); });
     $('#share-btn').addEventListener('click', shareLink);
+    $('#feedback-btn').addEventListener('click', feedbackMail);
     map.on('popupopen', (e) => {
       const src = e.popup && e.popup._source;
       shareName = src && src.feature ? markerName(src) : '';
@@ -4326,6 +4365,7 @@ body.has-subtabs .sub-caret { display: block; }
     initMap();
     initUI();
     initMapTools();
+    initAnalytics();
     buildTabs();
     applyTheme('light', false);
     applyLang(lang, false);   // 會建立底圖與標籤圖層
