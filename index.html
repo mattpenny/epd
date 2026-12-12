@@ -919,6 +919,9 @@ body.has-subtabs .sub-caret { display: block; }
         permitUpcoming: '未生效',
         subTabsLabel: '水質數據子分頁',
         tabsLabel: '數據圖層',
+        mapLabel: '香港環保數據地圖',
+        legendLabel: '圖例',
+        close: '關閉',
         dataFetched: '資料擷取時間',
         lastUpdated: '最後更新',
         refresh: '重新整理',
@@ -1108,6 +1111,9 @@ body.has-subtabs .sub-caret { display: block; }
         permitUpcoming: 'Not yet in force',
         subTabsLabel: 'Water quality sub-tabs',
         tabsLabel: 'Data layers',
+        mapLabel: 'Hong Kong Environmental Data Map',
+        legendLabel: 'Legend',
+        close: 'Close',
         dataFetched: 'Data retrieved at',
         lastUpdated: 'Last updated',
         refresh: 'Refresh',
@@ -3811,6 +3817,10 @@ body.has-subtabs .sub-caret { display: block; }
     const langBtn = $('#lang-btn');
     langBtn.textContent = lang === 'tc' ? '中 / EN' : 'EN / 中';
     langBtn.setAttribute('aria-label', t('ui.langSwitch'));
+    langBtn.title = t('ui.langSwitch');
+    const mapEl = $('#map'); if (mapEl) mapEl.setAttribute('aria-label', t('ui.mapLabel'));
+    const legendEl = $('#legend'); if (legendEl) legendEl.setAttribute('aria-label', t('ui.legendLabel'));
+    const a2hsClose = $('#a2hs-close'); if (a2hsClose) a2hsClose.setAttribute('aria-label', t('ui.close'));
 
     // Tab 文字
     document.querySelectorAll('.tab').forEach((b) => {
