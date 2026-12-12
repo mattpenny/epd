@@ -2970,9 +2970,73 @@ body.has-subtabs .sub-caret { display: block; }
     return clusterIfNeeded(group, layer.getLayers().length);
   }
 
+  /* 官方回收點數據有少量座標錯誤（實測 2026-12-12：富善體育館「近入口」
+     座標落在南面海上，與同館「7樓大堂」相距 21.5 公里；同類同名設施
+     相距逾 5 公里的至少有北圍村垃圾站、長貴邨、修頓遊樂場、牛津道遊樂場）。
+     修正方法：以「地址主名（括號前）＋地區」分組——同名設施在不同地區
+     是不同地點（例如松苑、時代廣場各區都有），不可混為一談；同組座標
+     應在同一建築／地點。若某點與同組主群相距逾 5 公里，視為官方座標
+     錯誤，移至主群中位座標。只有兩點且相距逾 5 公里時，以所屬地區全部
+     回收點的中位座標判斷哪一點離群（離地區中位較遠者為錯誤一方）。
+     連鎖店（有限公司）與沿路分佈的回收點（路／道／街／引水道／長廊）
+     本來就分散各處，一律不修正；離島等真正偏遠的回收點亦不受影響。 */
+  function fixRecycleCoords(features) {
+    const distKm = (a, b) => Math.hypot((a[0] - b[0]) * 102, (a[1] - b[1]) * 111);
+    const median = (arr) => { const v = [...arr].sort((x, y) => x - y); return v[Math.floor(v.length / 2)]; };
+    const pts = features.filter((f) => f.geometry && f.geometry.type === 'Point');
+    // 各地區中位座標（供兩點組判斷離群方）
+    const byDistrict = {};
+    pts.forEach((f) => {
+      const d = (f.properties || {}).district_id || '';
+      (byDistrict[d] = byDistrict[d] || []).push(f.geometry.coordinates);
+    });
+    const districtMedian = {};
+    Object.keys(byDistrict).forEach((d) => {
+      districtMedian[d] = [median(byDistrict[d].map((c) => c[0])), median(byDistrict[d].map((c) => c[1]))];
+    });
+    // 以地址主名分組
+    const groups = {};
+    pts.forEach((f) => {
+      const full = String((f.properties || {}).address_tc || '');
+      const addr = full.split('(')[0].split('（')[0].trim();
+      if (!addr || full.indexOf('有限公司') >= 0) return;
+      if (/(路|道|街|引水道|長廊|徑)$/.test(addr)) return;
+      const key = addr + '|' + ((f.properties || {}).district_id || '');
+      (groups[key] = groups[key] || []).push(f);
+    });
+    let fixed = 0;
+    Object.values(groups).forEach((g) => {
+      if (g.length < 2) return;
+      const coords = g.map((f) => f.geometry.coordinates);
+      // 主群：鄰居（2 公里內）最多的點及其鄰居
+      let best = null;
+      coords.forEach((c, i) => {
+        const near = coords.filter((o) => distKm(c, o) <= 5);
+        if (!best || near.length > best.length) best = near;
+      });
+      if (!best || best.length === g.length) return;   // 全組一致，無需修正
+      const centre = [median(best.map((c) => c[0])), median(best.map((c) => c[1]))];
+      g.forEach((f) => {
+        const c = f.geometry.coordinates;
+        if (distKm(c, centre) <= 5) return;
+        if (best.length >= 2) {
+          f.geometry.coordinates = [...centre]; fixed++;
+        } else if (g.length === 2) {
+          const dm = districtMedian[(f.properties || {}).district_id || ''];
+          if (dm && distKm(c, dm) > distKm(centre, dm)) {
+            f.geometry.coordinates = [...centre]; fixed++;
+          }
+        }
+      });
+    });
+    if (fixed) console.info('[recycle] corrected ' + fixed + ' official coordinate outlier(s)');
+    return features;
+  }
+
   /* ---- 回收點圖層 ---- */
   async function loadRecycleLayer() {
     const geo = await getLayerData('recycle');
+    if (geo && geo.features) fixRecycleCoords(geo.features);
     const group = makeClusterGroup();
     const layer = L.geoJSON(geo, {
       onEachFeature: (feature, lyr) => {
