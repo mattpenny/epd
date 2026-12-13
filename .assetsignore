@@ -1,0 +1,6 @@
+.git
+.github
+tools
+wrangler.toml
+.assetsignore
+.gitignore

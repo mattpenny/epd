@@ -1,0 +1,38 @@
+name: Deploy to Cloudflare
+
+# WHY: the site moved from GitHub Pages to Keith's Cloudflare account
+# (https://epd.keith-cheang.workers.dev) on 2026-12-13. Code pushes
+# deploy from here; data-snapshot workflows deploy from their own jobs
+# because GITHUB_TOKEN commits do not trigger this workflow.
+# Skipped until the CLOUDFLARE_API_TOKEN secret is added to the repo.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'sw.js'
+      - 'manifest.json'
+      - 'version.json'
+      - 'vendor/**'
+      - 'icons/**'
+      - 'wrangler.toml'
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-cloudflare
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Deploy to Cloudflare
+        if: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: cb33d611e1758473610957e57a0352ac
+          command: deploy

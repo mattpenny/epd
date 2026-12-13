@@ -1,0 +1,8 @@
+# EPD map static site on Keith's shared Cloudflare account (moved 2026-12-13).
+# Pinning account_id prevents accidentally deploying to Matt's own CCAC account.
+name = "epd"
+compatibility_date = "2025-12-01"
+account_id = "cb33d611e1758473610957e57a0352ac"
+
+[assets]
+directory = "."

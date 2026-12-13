@@ -74,3 +74,15 @@ jobs:
           git add data/wq-history.json
           git commit -m "chore: update water-quality history snapshot"
           git push
+
+      # Site lives on Cloudflare (Keith's account) since 2026-12-13; data
+      # commits made with GITHUB_TOKEN do not trigger other workflows, so
+      # deploy from here. Skipped until the CLOUDFLARE_API_TOKEN secret
+      # is added to the repo.
+      - name: Deploy to Cloudflare
+        if: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: cb33d611e1758473610957e57a0352ac
+          command: deploy
